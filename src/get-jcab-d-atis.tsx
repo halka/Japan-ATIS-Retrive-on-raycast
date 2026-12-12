@@ -700,12 +700,10 @@ function itemAccessories(
   } else if (index === 0) {
     accessories.push({ tag: { value: "Latest", color: Color.Green } });
   }
-  if (message.issueTimeGroup) {
+  if (message.issuedAtIso) {
     accessories.push({
-      text: message.issueTimeGroup,
-      tooltip: message.issuedAtIso
-        ? `Issued: ${new Date(message.issuedAtIso).toUTCString()}`
-        : "Issue time (UTC)",
+      date: new Date(message.issuedAtIso),
+      tooltip: `Issued: ${new Date(message.issuedAtIso).toUTCString()}`,
     });
   }
   return accessories;
