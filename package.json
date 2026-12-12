@@ -3,7 +3,7 @@
   "name": "swimatis",
   "title": "SWIMATIS",
   "description": "Retrieve and view airport ATIS reports from the JCAB SWIM Web API.",
-  "icon": "extension-icon.png",
+  "icon": "swimatis-icon-v2.png",
   "author": "halka",
   "categories": [
     "Productivity"
