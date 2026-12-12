@@ -22,16 +22,12 @@ import {
   sectionSubtitle,
 } from "./atisPresentation";
 
-const PREVIOUS_AIRPORT_SHORTCUT: Keyboard.Shortcut = {
-  modifiers: ["cmd"],
-  key: "p",
-};
 const NEXT_AIRPORT_SHORTCUT: Keyboard.Shortcut = {
   modifiers: ["cmd"],
   key: "n",
 };
 const ALL_AIRPORTS_SHORTCUT: Keyboard.Shortcut = {
-  modifiers: ["cmd", "opt"],
+  modifiers: ["cmd"],
   key: "0",
 };
 
@@ -113,27 +109,20 @@ export function AtisList({
     />
   );
 
-  const selectAdjacentAirport = (direction: -1 | 1) => {
+  const selectNextAirport = () => {
     const airports = ["all", ...availableAirports];
     const currentIndex = Math.max(0, airports.indexOf(selectedAirport));
-    const nextIndex =
-      (currentIndex + direction + airports.length) % airports.length;
+    const nextIndex = (currentIndex + 1) % airports.length;
     setSelectedAirport(airports[nextIndex]);
   };
 
   const airportSelectionActions = () => (
     <ActionPanel.Section title="Airport Selection">
       <Action
-        title="Previous Airport"
-        icon={Icon.ArrowLeft}
-        shortcut={PREVIOUS_AIRPORT_SHORTCUT}
-        onAction={() => selectAdjacentAirport(-1)}
-      />
-      <Action
         title="Next Airport"
         icon={Icon.ArrowRight}
         shortcut={NEXT_AIRPORT_SHORTCUT}
-        onAction={() => selectAdjacentAirport(1)}
+        onAction={selectNextAirport}
       />
       <Action
         title="Show All Airports"
@@ -338,18 +327,17 @@ export function AtisList({
                   }
                   actions={
                     <ActionPanel>
-                      {airportSelectionActions()}
                       <ActionPanel.Section>
                         <Action.CopyToClipboard
                           title="Copy ATIS Text"
                           content={message.rawText}
+                          shortcut={Keyboard.Shortcut.Common.Copy}
                         />
                         <Action.CopyToClipboard
                           title={`Copy All ${group.airport} Reports`}
                           content={group.messages
                             .map((item) => item.rawText)
                             .join("\n\n---\n\n")}
-                          shortcut={Keyboard.Shortcut.Common.Copy}
                         />
                         {allFormattedExport && (
                           <Action.CopyToClipboard
@@ -358,6 +346,7 @@ export function AtisList({
                           />
                         )}
                       </ActionPanel.Section>
+                      {airportSelectionActions()}
                       <ActionPanel.Section>
                         {searchQueryLocations.length > 0 && (
                           <Action

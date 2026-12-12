@@ -26,9 +26,9 @@ The command accepts space- or comma-separated ICAO airport codes, such as `RJTT 
 
 - View reports grouped by airport, with the latest report marked in the list.
 - Filter the list to one airport with the airport selector.
-- Use `⌘P` / `⌘N` to switch to the previous or next airport, or `⌘⌥0` to show all airports.
+- Use `⌘N` to cycle through airports, or `⌘0` to show all airports.
 - See each report's information code, local and UTC issue times, and ATIS text.
-- Copy one report, all reports for an airport, or all fetched reports.
+- Press `Return` or `⌘C` to copy the selected ATIS report; copy all reports for an airport or all fetched reports from the action menu.
 - Refresh the current airports or change airports and report count from the action menu.
 - Re-fetch any of the 10 most recently requested airport codes from **Recent Airports**.
 - Reuse the last airport list and report count on the next launch.
