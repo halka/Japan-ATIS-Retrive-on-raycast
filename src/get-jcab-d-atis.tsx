@@ -420,7 +420,7 @@ export default function GetAtisCommand(
                   accessories={itemAccessories(message, index)}
                   detail={
                     <List.Item.Detail
-                      markdown={`### ${message.airport} — ${itemTitle(message)}\n\n\`\`\`text\n${message.rawText}\n\`\`\``}
+                      markdown={`### ${message.airport} — ${itemTitle(message)}\n\n\`\`\`text\n${message.rawText}\n${"\n".repeat(7)}\`\`\``}
                       metadata={
                         <List.Item.Detail.Metadata>
                           <List.Item.Detail.Metadata.Label
