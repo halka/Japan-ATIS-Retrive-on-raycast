@@ -424,12 +424,12 @@ export default function GetAtisCommand(
                       metadata={
                         <List.Item.Detail.Metadata>
                           <List.Item.Detail.Metadata.Label
-                            title="Information"
+                            title="Code"
                             text={
                               message.isClosed
                                 ? "CLOSE"
                                 : message.informationCode
-                                  ? `Info ${message.informationCode}`
+                                  ? message.informationCode
                                   : "ATIS"
                             }
                           />
@@ -657,14 +657,14 @@ function sectionSubtitle(group: AirportAtisGroup): string {
   if (!latest) return countLabel;
   if (latest.isClosed) return `CLOSE • ${countLabel}`;
   if (latest.informationCode && latest.informationCode !== "🚫") {
-    return `Info ${latest.informationCode} • ${countLabel}`;
+    return `${latest.informationCode} • ${countLabel}`;
   }
   return countLabel;
 }
 
 function itemTitle(message: AtisMessage): string {
   if (message.isClosed) return "CLOSE";
-  if (message.informationCode) return `Info ${message.informationCode}`;
+  if (message.informationCode) return message.informationCode;
   return "ATIS";
 }
 
