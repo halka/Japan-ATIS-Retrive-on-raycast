@@ -4,6 +4,7 @@ import {
   Toast,
   getPreferenceValues,
   openExtensionPreferences,
+  popToRoot,
   showToast,
 } from "@raycast/api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import {
 import { AtisList } from "./components/AtisList";
 import type { AtisListErrorState } from "./components/AtisList";
 import { formatAllGroupsForClipboard } from "./components/atisPresentation";
+import { loadRecentAirports, rememberAirports } from "./recentAirports";
 import { SwimHttpError, SwimSessionExpiredError } from "./swim/client";
 import { SwimSession } from "./swim/types";
 
@@ -49,6 +51,7 @@ export default function GetAtisCommand(
 
   const [searchText, setSearchText] = useState("");
   const [activeLocations, setActiveLocations] = useState<string[]>([]);
+  const [recentAirports, setRecentAirports] = useState<string[]>([]);
   const [displayCount, setDisplayCount] = useState<number>(initialDisplayCount);
   const [groups, setGroups] = useState<AirportAtisGroup[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -63,6 +66,19 @@ export default function GetAtisCommand(
       const userId = preferences.userId?.trim() ?? "";
       const password = preferences.password ?? "";
 
+      if (locations.length === 0) {
+        setGroups([]);
+        setIsLoading(false);
+        setErrorState(null);
+        return;
+      }
+
+      try {
+        setRecentAirports(await rememberAirports(locations));
+      } catch (error) {
+        console.error("Failed to save recent airport codes", error);
+      }
+
       if (!userId || !password) {
         setGroups([]);
         setIsLoading(false);
@@ -72,13 +88,6 @@ export default function GetAtisCommand(
             "Enter your SWIM User ID and Password in Extension Preferences.",
           isAuthError: true,
         });
-        return;
-      }
-
-      if (locations.length === 0) {
-        setGroups([]);
-        setIsLoading(false);
-        setErrorState(null);
         return;
       }
 
@@ -151,10 +160,18 @@ export default function GetAtisCommand(
 
     async function bootstrap() {
       const argLocations = normalizeLocations(props.arguments?.airports ?? "");
-      const [savedLocationsRaw, savedCountRaw] = await Promise.all([
-        LocalStorage.getItem<string>(STORAGE_KEYS.lastLocations),
-        LocalStorage.getItem<string>(STORAGE_KEYS.lastDisplayCount),
-      ]);
+      const [savedLocationsRaw, savedCountRaw, savedRecentAirports] =
+        await Promise.all([
+          LocalStorage.getItem<string>(STORAGE_KEYS.lastLocations),
+          LocalStorage.getItem<string>(STORAGE_KEYS.lastDisplayCount),
+          loadRecentAirports(),
+        ]);
+      const previousLocations = normalizeLocations(savedLocationsRaw ?? "");
+      setRecentAirports(
+        savedRecentAirports.length > 0
+          ? savedRecentAirports
+          : previousLocations,
+      );
 
       const resolvedCount =
         savedCountRaw !== undefined
@@ -217,6 +234,11 @@ export default function GetAtisCommand(
     [groups],
   );
 
+  const availableAirports = useMemo(
+    () => [...new Set(groups.map((group) => group.airport))],
+    [groups],
+  );
+
   const handleFetchFromSearch = useCallback(() => {
     if (searchQueryLocations.length === 0) return;
     setSearchText("");
@@ -238,6 +260,15 @@ export default function GetAtisCommand(
     [runFetch],
   );
 
+  const handleFetchRecentAirport = useCallback(
+    (airport: string) => {
+      popToRoot();
+      setSearchText("");
+      void runFetch([airport], displayCount);
+    },
+    [displayCount, runFetch],
+  );
+
   const showFetchActionItem =
     searchQueryLocations.length > 0 &&
     !arraysEqual(searchQueryLocations, activeLocations);
@@ -248,6 +279,8 @@ export default function GetAtisCommand(
       searchText={searchText}
       onSearchTextChange={setSearchText}
       activeLocations={activeLocations}
+      recentAirports={recentAirports}
+      availableAirports={availableAirports}
       displayCount={displayCount}
       filteredGroups={filteredGroups}
       searchQueryLocations={searchQueryLocations}
@@ -257,6 +290,7 @@ export default function GetAtisCommand(
       onFetchFromSearch={handleFetchFromSearch}
       onRefresh={handleRefresh}
       onConfigure={handleConfigure}
+      onFetchRecentAirport={handleFetchRecentAirport}
     />
   );
 }

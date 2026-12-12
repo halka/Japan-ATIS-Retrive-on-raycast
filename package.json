@@ -20,7 +20,7 @@
         {
           "name": "airports",
           "type": "text",
-          "placeholder": "RJTT, RJAA, RJCH",
+          "placeholder": "RJTT RJAA RJCH",
           "required": true
         }
       ]
@@ -46,11 +46,11 @@
     {
       "name": "defaultLocations",
       "title": "Default Airports",
-      "description": "Comma-separated ICAO airport codes loaded on launch (e.g. RJTT, RJAA, RJCH)",
+      "description": "ICAO airport codes loaded on launch, separated by spaces or commas (e.g. RJTT RJAA RJCH)",
       "type": "textfield",
       "required": false,
       "default": "",
-      "placeholder": "RJTT, RJAA, RJCH"
+      "placeholder": "RJTT RJAA RJCH"
     },
     {
       "name": "displayCount",
@@ -76,6 +76,8 @@
   },
   "scripts": {
     "build": "ray build -e dist",
+    "clean": "rm -rf dist",
+    "build:clean": "npm run clean && npm run build",
     "dev": "ray develop",
     "lint": "ray lint",
     "fix-lint": "ray lint --fix",

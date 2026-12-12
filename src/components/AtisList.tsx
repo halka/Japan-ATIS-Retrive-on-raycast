@@ -7,17 +7,33 @@ import {
   List,
   openExtensionPreferences,
 } from "@raycast/api";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { groupAtisByAirport } from "../atis";
 import type { AirportAtisGroup } from "../atis";
 import { ConfigureRequestForm } from "./ConfigureRequestForm";
+import { RecentAirportsList } from "./RecentAirportsList";
 import {
   formatAtisDetailMarkdown,
   formatAtisStatusMarkdown,
   itemAccessories,
   itemIcon,
+  itemSubtitle,
   itemTitle,
   sectionSubtitle,
 } from "./atisPresentation";
+
+const PREVIOUS_AIRPORT_SHORTCUT: Keyboard.Shortcut = {
+  modifiers: ["cmd"],
+  key: "p",
+};
+const NEXT_AIRPORT_SHORTCUT: Keyboard.Shortcut = {
+  modifiers: ["cmd"],
+  key: "n",
+};
+const ALL_AIRPORTS_SHORTCUT: Keyboard.Shortcut = {
+  modifiers: ["cmd", "opt"],
+  key: "0",
+};
 
 export interface AtisListErrorState {
   title: string;
@@ -39,6 +55,9 @@ interface AtisListProps {
   onFetchFromSearch: () => void;
   onRefresh: () => void;
   onConfigure: (locations: string[], count: number) => void;
+  recentAirports: string[];
+  onFetchRecentAirport: (airport: string) => void;
+  availableAirports: string[];
 }
 
 export function AtisList({
@@ -55,7 +74,76 @@ export function AtisList({
   onFetchFromSearch,
   onRefresh,
   onConfigure,
+  recentAirports,
+  onFetchRecentAirport,
+  availableAirports,
 }: AtisListProps) {
+  const [selectedAirport, setSelectedAirport] = useState("all");
+  const airportGroups = useMemo(
+    () => groupAtisByAirport(filteredGroups),
+    [filteredGroups],
+  );
+  const visibleGroups = useMemo(
+    () =>
+      selectedAirport === "all"
+        ? airportGroups
+        : airportGroups.filter((group) => group.airport === selectedAirport),
+    [airportGroups, selectedAirport],
+  );
+
+  useEffect(() => {
+    if (
+      selectedAirport !== "all" &&
+      !availableAirports.includes(selectedAirport)
+    ) {
+      setSelectedAirport("all");
+    }
+  }, [availableAirports, selectedAirport]);
+
+  const recentAirportsAction = () => (
+    <Action.Push
+      title="Recent Airports…"
+      icon={Icon.Clock}
+      target={
+        <RecentAirportsList
+          airports={recentAirports}
+          onFetchAirport={onFetchRecentAirport}
+        />
+      }
+    />
+  );
+
+  const selectAdjacentAirport = (direction: -1 | 1) => {
+    const airports = ["all", ...availableAirports];
+    const currentIndex = Math.max(0, airports.indexOf(selectedAirport));
+    const nextIndex =
+      (currentIndex + direction + airports.length) % airports.length;
+    setSelectedAirport(airports[nextIndex]);
+  };
+
+  const airportSelectionActions = () => (
+    <ActionPanel.Section title="Airport Selection">
+      <Action
+        title="Previous Airport"
+        icon={Icon.ArrowLeft}
+        shortcut={PREVIOUS_AIRPORT_SHORTCUT}
+        onAction={() => selectAdjacentAirport(-1)}
+      />
+      <Action
+        title="Next Airport"
+        icon={Icon.ArrowRight}
+        shortcut={NEXT_AIRPORT_SHORTCUT}
+        onAction={() => selectAdjacentAirport(1)}
+      />
+      <Action
+        title="Show All Airports"
+        icon={Icon.List}
+        shortcut={ALL_AIRPORTS_SHORTCUT}
+        onAction={() => setSelectedAirport("all")}
+      />
+    </ActionPanel.Section>
+  );
+
   const emptyView = useMemo(() => {
     if (isLoading) {
       return {
@@ -79,7 +167,7 @@ export function AtisList({
         icon: Icon.Airplane,
         title: "Enter ICAO Airport Codes",
         description:
-          "Type 4-letter ICAO codes above (e.g. RJTT, RJAA, RJCH) or open the request form.",
+          "Type 4-letter ICAO codes separated by spaces or commas (e.g. RJTT RJAA RJCH), or open the request form.",
       };
     }
     return {
@@ -92,12 +180,27 @@ export function AtisList({
 
   return (
     <List
+      navigationTitle={
+        selectedAirport === "all" ? "SWIM ATIS" : `${selectedAirport} ATIS`
+      }
       isLoading={isLoading}
-      isShowingDetail={filteredGroups.length > 0}
+      isShowingDetail={visibleGroups.length > 0}
       searchText={searchText}
       onSearchTextChange={onSearchTextChange}
       filtering={false}
-      searchBarPlaceholder="Filter loaded reports or enter ICAO codes (e.g. RJTT, RJAA)…"
+      searchBarPlaceholder="Filter reports or enter ICAO codes (e.g. RJTT RJAA)…"
+      searchBarAccessory={
+        <List.Dropdown
+          tooltip="Filter ATIS by airport"
+          value={selectedAirport}
+          onChange={setSelectedAirport}
+        >
+          <List.Dropdown.Item title="All Airports" value="all" />
+          {availableAirports.map((airport) => (
+            <List.Dropdown.Item key={airport} title={airport} value={airport} />
+          ))}
+        </List.Dropdown>
+      }
       actions={
         <ActionPanel>
           {searchQueryLocations.length > 0 && (
@@ -110,7 +213,7 @@ export function AtisList({
           <Action.Push
             title="Set Airports & Count…"
             icon={Icon.Pencil}
-            shortcut={Keyboard.Shortcut.Common.New}
+            shortcut={Keyboard.Shortcut.Common.Edit}
             target={
               <ConfigureRequestForm
                 initialLocations={activeLocations.join(", ")}
@@ -119,6 +222,7 @@ export function AtisList({
               />
             }
           />
+          {recentAirportsAction()}
           {activeLocations.length > 0 && (
             <Action
               title="Refresh ATIS"
@@ -144,11 +248,13 @@ export function AtisList({
             subtitle={`${displayCount} report${displayCount === 1 ? "" : "s"} per airport`}
             actions={
               <ActionPanel>
+                {airportSelectionActions()}
                 <Action
                   title={`Fetch ATIS for ${searchQueryLocations.join(", ")}`}
                   icon={Icon.Download}
                   onAction={onFetchFromSearch}
                 />
+                {recentAirportsAction()}
                 <Action
                   title="Open Extension Preferences"
                   icon={Icon.Gear}
@@ -160,7 +266,7 @@ export function AtisList({
         </List.Section>
       )}
 
-      {filteredGroups.length === 0 ? (
+      {visibleGroups.length === 0 ? (
         <List.EmptyView
           icon={emptyView.icon}
           title={emptyView.title}
@@ -184,7 +290,7 @@ export function AtisList({
               <Action.Push
                 title="Set Airports & Count…"
                 icon={Icon.Pencil}
-                shortcut={Keyboard.Shortcut.Common.New}
+                shortcut={Keyboard.Shortcut.Common.Edit}
                 target={
                   <ConfigureRequestForm
                     initialLocations={activeLocations.join(", ")}
@@ -193,6 +299,7 @@ export function AtisList({
                   />
                 }
               />
+              {recentAirportsAction()}
               {activeLocations.length > 0 && (
                 <Action
                   title="Refresh ATIS"
@@ -210,7 +317,7 @@ export function AtisList({
           }
         />
       ) : (
-        filteredGroups.map((group) => (
+        visibleGroups.map((group) => (
           <List.Section
             key={group.airport}
             title={group.airport}
@@ -222,7 +329,7 @@ export function AtisList({
                   key={message.id}
                   icon={itemIcon(message, index)}
                   title={itemTitle(message)}
-                  subtitle={message.issueTimeGroup ?? undefined}
+                  subtitle={itemSubtitle(message)}
                   accessories={itemAccessories(message, index)}
                   detail={
                     <List.Item.Detail
@@ -231,6 +338,7 @@ export function AtisList({
                   }
                   actions={
                     <ActionPanel>
+                      {airportSelectionActions()}
                       <ActionPanel.Section>
                         <Action.CopyToClipboard
                           title="Copy ATIS Text"
@@ -267,7 +375,7 @@ export function AtisList({
                         <Action.Push
                           title="Set Airports & Count…"
                           icon={Icon.Pencil}
-                          shortcut={Keyboard.Shortcut.Common.New}
+                          shortcut={Keyboard.Shortcut.Common.Edit}
                           target={
                             <ConfigureRequestForm
                               initialLocations={activeLocations.join(", ")}
@@ -276,6 +384,7 @@ export function AtisList({
                             />
                           }
                         />
+                        {recentAirportsAction()}
                       </ActionPanel.Section>
                       <ActionPanel.Section>
                         <Action
@@ -314,6 +423,7 @@ export function AtisList({
                 }
                 actions={
                   <ActionPanel>
+                    {airportSelectionActions()}
                     <Action
                       title="Refresh ATIS"
                       icon={Icon.ArrowClockwise}
@@ -323,7 +433,7 @@ export function AtisList({
                     <Action.Push
                       title="Set Airports & Count…"
                       icon={Icon.Pencil}
-                      shortcut={Keyboard.Shortcut.Common.New}
+                      shortcut={Keyboard.Shortcut.Common.Edit}
                       target={
                         <ConfigureRequestForm
                           initialLocations={activeLocations.join(", ")}
@@ -332,6 +442,7 @@ export function AtisList({
                         />
                       }
                     />
+                    {recentAirportsAction()}
                     <Action
                       title="Open Extension Preferences"
                       icon={Icon.Gear}

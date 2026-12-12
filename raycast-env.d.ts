@@ -12,7 +12,7 @@ type ExtensionPreferences = {
   "userId": string,
   /** Password - SWIM Web API Password */
   "password": string,
-  /** Default Airports - Comma-separated ICAO airport codes loaded on launch (e.g. RJTT, RJAA, RJCH) */
+  /** Default Airports - ICAO airport codes loaded on launch, separated by spaces or commas (e.g. RJTT RJAA RJCH) */
   "defaultLocations": string,
   /** Reports per Airport - Number of ATIS reports to retrieve per airport (1-50) */
   "displayCount": string
@@ -29,7 +29,7 @@ declare namespace Preferences {
 declare namespace Arguments {
   /** Arguments passed to the `get-jcab-d-atis` command */
   export type GetJcabDAtis = {
-  /** RJTT, RJAA, RJCH */
+  /** RJTT RJAA RJCH */
   "airports": string
 }
 }

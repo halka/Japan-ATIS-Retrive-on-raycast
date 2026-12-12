@@ -43,18 +43,16 @@ export function itemTitle(message: AtisMessage): string {
 
 export function formatIssueTime(message: AtisMessage): string {
   const utc = message.issueTimeGroup;
-  const local = message.issuedAtIso
-    ? new Intl.DateTimeFormat("sv-SE", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }).format(new Date(message.issuedAtIso))
-    : null;
-  if (utc && local) return `${utc} (${local})`;
-  return utc ?? local ?? "Unavailable";
+  const local = localIssueDateTime(message);
+  if (utc && local) return `${local} · UTC ${utc}`;
+  return local ?? utc ?? "No issue time";
+}
+
+export function itemSubtitle(message: AtisMessage): string | undefined {
+  const utc = message.issueTimeGroup;
+  const local = localIssueClock(message);
+  if (utc && local) return `${local} · ${utc}`;
+  return local ?? utc ?? undefined;
 }
 
 export function itemIcon(
@@ -80,12 +78,6 @@ export function itemAccessories(
   } else if (index === 0) {
     accessories.push({ tag: { value: "Latest", color: Color.Green } });
   }
-  if (message.issuedAtIso) {
-    accessories.push({
-      date: new Date(message.issuedAtIso),
-      tooltip: `Issued: ${new Date(message.issuedAtIso).toUTCString()}`,
-    });
-  }
   return accessories;
 }
 
@@ -103,7 +95,7 @@ export function formatAllGroupsForClipboard(
 
 export function formatAtisDetailMarkdown(message: AtisMessage): string {
   const codeFence = codeFenceFor(message.rawText);
-  return `### ${escapeMarkdownText(message.airport)}  ${escapeMarkdownText(itemTitle(message))}\n\n**Issued** ${escapeMarkdownText(formatIssueTime(message))}\n\n${codeFence}text\n${message.rawText}\n${codeFence}`;
+  return `### ${escapeMarkdownText(message.airport)}  ${escapeMarkdownText(itemTitle(message))}\n\n**Issue time (local)** ${escapeMarkdownText(formatIssueTime(message))}\n\n${codeFence}text\n${message.rawText}\n${codeFence}`;
 }
 
 export function formatAtisStatusMarkdown(
@@ -125,6 +117,37 @@ function codeFenceFor(text: string): string {
     }
   }
   return "`".repeat(Math.max(3, longestRun + 1));
+}
+
+function localIssueDateTime(message: AtisMessage): string | null {
+  const parts = localDateTimeParts(message);
+  if (!parts) return null;
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}${parts.timeZone ? ` ${parts.timeZone}` : ""}`;
+}
+
+function localIssueClock(message: AtisMessage): string | null {
+  const parts = localDateTimeParts(message);
+  if (!parts) return null;
+  return `${parts.hour}:${parts.minute}${parts.timeZone ? ` ${parts.timeZone}` : ""}`;
+}
+
+function localDateTimeParts(
+  message: AtisMessage,
+): Record<string, string> | null {
+  if (!message.issuedAtIso) return null;
+  const date = new Date(message.issuedAtIso);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const parts = new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZoneName: "short",
+  }).formatToParts(date);
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 }
 
 function escapeMarkdownText(value: string): string {

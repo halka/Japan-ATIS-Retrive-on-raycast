@@ -56,7 +56,7 @@ export function ConfigureRequestForm({
       <Form.TextField
         id="locations"
         title="ICAO Airports"
-        placeholder="RJTT, RJAA, RJCH"
+        placeholder="RJTT RJAA RJCH"
         info="Separate multiple 4-letter ICAO codes with commas or spaces."
         value={locationsText}
         error={locationsError}
