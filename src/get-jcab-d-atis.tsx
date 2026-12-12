@@ -420,30 +420,29 @@ export default function GetAtisCommand(
                   accessories={itemAccessories(message, index)}
                   detail={
                     <List.Item.Detail
-                      markdown={`### ${message.airport} — ${itemTitle(message)}\n\n\`\`\`\n${message.rawText}\n\`\`\``}
+                      markdown={`### ${message.airport} — ${itemTitle(message)}\n\n\`\`\`text\n${message.rawText}\n\`\`\``}
                       metadata={
                         <List.Item.Detail.Metadata>
-                          <List.Item.Detail.Metadata.TagList title="Status">
-                            {message.isClosed ? (
-                              <List.Item.Detail.Metadata.TagList.Item
-                                text="CLOSE"
-                                color={Color.Red}
-                              />
-                            ) : (
-                              <List.Item.Detail.Metadata.TagList.Item
-                                text={
-                                  message.informationCode
-                                    ? `Info ${message.informationCode}`
-                                    : "ATIS"
-                                }
-                                color={index === 0 ? Color.Green : Color.Blue}
-                              />
-                            )}
-                          </List.Item.Detail.Metadata.TagList>
                           <List.Item.Detail.Metadata.Label
-                            title="Issue Time"
-                            text={formatIssueTime(message)}
+                            title="Information"
+                            text={
+                              message.isClosed
+                                ? "CLOSE"
+                                : message.informationCode
+                                  ? `Info ${message.informationCode}`
+                                  : "ATIS"
+                            }
                           />
+                          <List.Item.Detail.Metadata.Label
+                            title="Issued (UTC)"
+                            text={message.issueTimeGroup ?? "Unavailable"}
+                          />
+                          {message.issuedAtIso && (
+                            <List.Item.Detail.Metadata.Label
+                              title="Issued (Local)"
+                              text={new Date(message.issuedAtIso).toLocaleString()}
+                            />
+                          )}
                         </List.Item.Detail.Metadata>
                       }
                     />
@@ -701,10 +700,12 @@ function itemAccessories(
   } else if (index === 0) {
     accessories.push({ tag: { value: "Latest", color: Color.Green } });
   }
-  if (message.issuedAtIso) {
+  if (message.issueTimeGroup) {
     accessories.push({
-      date: new Date(message.issuedAtIso),
-      tooltip: `Issued: ${new Date(message.issuedAtIso).toUTCString()}`,
+      text: message.issueTimeGroup,
+      tooltip: message.issuedAtIso
+        ? `Issued: ${new Date(message.issuedAtIso).toUTCString()}`
+        : "Issue time (UTC)",
     });
   }
   return accessories;
